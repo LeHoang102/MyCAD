@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write      # build attestation
+  attestations: write
 
 jobs:
   build:
@@ -43,6 +45,11 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      # Free build provenance: a GitHub-signed record that these files were built by this workflow from this commit.
+      # Check a download with:  gh attestation verify MyCAD-Setup-1.0.0.exe -R LeHoang102/myCAD
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'desktop/dist/*.exe'
       - uses: actions/upload-artifact@v4
         with:
           name: MyCAD-Windows
