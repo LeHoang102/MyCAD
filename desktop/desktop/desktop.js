@@ -57,7 +57,21 @@
     if (busy && Date.now() - busyT > 3000 && !sheetOpen()) busy = false;
     queue.push(m); openNext();
   });
-  D.onCommand(c => { if (c && c.t === 'flash') flash(String(c.msg || ''), 7000); });
+  let UPD = '';
+  D.onCommand(c => {
+    if (c && c.t === 'flash') flash(String(c.msg || ''), 7000);
+    if (c && c.t === 'update' && /^[0-9][0-9a-z.-]*$/i.test(c.ver || '')) { UPD = c.ver; flash('MyCAD ' + UPD + ' is available – File → Download the new version', 9000); }
+  });
+
+  /* autosave copies on disk every 2 minutes while a drawing has unsaved changes */
+  const AKEY = new WeakMap();
+  setInterval(() => {
+    try {
+      if (!dirty || !(modelEnts().length || LOS.length)) return;
+      if (!AKEY.has(docm)) AKEY.set(docm, docm.id || Math.random().toString(36).slice(2, 10));
+      D.autosave(docm.name, AKEY.get(docm), new TextEncoder().encode(JSON.stringify(snapDoc())).buffer).catch(() => {});
+    } catch (_) {}
+  }, 120000);
   // the Confirm sheet's Cancel leaves the queue blocked – release it
   const cfx = $('cf-x');
   if (cfx) cfx.addEventListener('click', () => { if (busy) { busy = false; queue.length = 0; } });
@@ -116,6 +130,13 @@
     } catch (err) { flash('Could not save: ' + (err && err.message || err), 7000); }
   }
 
+  /* web links (logo, help, notices) open in the web browser – never navigate the app away (that would ask about unsaved work) */
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || !/^https?:/i.test(a.href) || a.href.startsWith(location.origin)) return;
+    e.preventDefault(); e.stopPropagation(); window.open(a.href, '_blank');
+  }, true);
+
   /* ---------- keyboard ---------- */
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
@@ -132,7 +153,7 @@
       mi('d-save', (f && f.own ? 'Save to ' + esc(short(f.path)) : 'Save to file…') + ' <small class="dk">Ctrl+Shift+S</small>') +
       mi('d-saveas', 'Save to file as…');
     if (RECENT.length) h += '<div class="mh">Recent files</div>' + RECENT.slice(0, 6).map((p, i) => mi('d-r:' + i, esc(short(p)) + '<small class="dk">' + esc(dirOf(p)) + '</small>')).join('');
-    h += '<div class="msep"></div>' + mi('d-join', 'Join a live session…') + mi('d-types', 'Windows file types…') + mi('d-about', 'About MyCAD for Windows');
+    h += '<div class="msep"></div>' + mi('d-autos', 'Autosaved copies…') + mi('d-join', 'Join a live session…') + mi('d-types', 'Windows file types…') + mi('d-about', 'About MyCAD for Windows') + (UPD ? mi('d-upd', '⬆ Download the new version ' + esc(UPD)) : '');
     return h;
   };
   window.mycadDesktopMenuAct = a => {
@@ -143,12 +164,14 @@
     else if (a === 'd-join') openJoin();
     else if (a === 'd-types') openSheet('sh-dtypes');
     else if (a === 'd-about') openSheet('sh-dabout');
+    else if (a === 'd-autos') D.openAutosaves();
+    else if (a === 'd-upd') D.openDownload();
   };
 
   /* ---------- small windows (same look as MyCAD's own sheets) ---------- */
   const st = document.createElement('style');
   st.textContent = '.mi .dk{float:right;margin-left:18px;color:var(--mut);font-size:12px;font-weight:400;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.dj{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;padding:0 10px}';
+    '.lbdl{display:none!important}.dj{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;padding:0 10px}';
   document.head.appendChild(st);
   const wrap = document.createElement('div');
   wrap.innerHTML =
@@ -165,13 +188,14 @@
     '<p class="note">Opening DWG files uses GNU LibreDWG (free software, GNU GPL v3 or later), which runs as a separate program on this computer and turns the DWG into DXF. ' +
     'Nothing is uploaded. <button class="lk" id="da-n">Licence notice</button></p>' +
     '<p class="note">Drawings saved with File → Save stay in MyCAD on this computer (and in your account when logged in). Save to file writes a .dxf (opens in AutoCAD, and in MyCAD with all its details) or a .mycad file.</p>' +
-    '<p class="note">AutoCAD and DWG are trademarks of Autodesk, Inc. MyCAD is not affiliated with Autodesk.</p></div></div>';
+    '<p class="note">© 2026 Hoang Le Minh (Myformulas.net). MyCAD is free software under the GNU AGPL-3.0; the name and logo are trademarks. Library items of public agencies are not part of the open source and are loaded from mycad.work.</p>' +
+    '<p class="note">AutoCAD and DWG are registered trademarks of Autodesk, Inc. MyCAD is not affiliated with, endorsed by or sponsored by Autodesk.</p></div></div>';
   document.body.append(...wrap.children);
   function openSheet(id) { openSh(id); }
   document.querySelectorAll('[data-dclose]').forEach(b => b.addEventListener('click', () => { b.closest('.sheet').hidden = true; }));
   addEventListener('keydown', e => { if (e.key === 'Escape') ['sh-djoin', 'sh-dtypes', 'sh-dabout'].forEach(id => { const s = $(id); if (s && !s.hidden) s.hidden = true; }); });
 
-  $('da-v').textContent = 'Version ' + D.version + ' (same drawing tools as mycad.work ' + D.web + ') · Electron ' + D.electron;
+  $('da-v').textContent = 'MyCAD for Windows ' + D.version + ' · Electron ' + D.electron + ' · Source code: github.com/LeHoang102/myCAD (AGPL-3.0)';
   $('da-n').onclick = () => window.open('https://mycad.work/dwg/THIRD-PARTY-NOTICES.txt', '_blank');
 
   function openJoin() { $('dj-in').value = ''; $('dj-m').textContent = ''; openSh('sh-djoin'); setTimeout(() => $('dj-in').focus(), 50); }

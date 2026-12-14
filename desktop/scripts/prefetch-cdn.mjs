@@ -17,6 +17,7 @@ const LIST = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
   DWG + 'libredwg-web.js',
   DWG + 'libredwg-web.wasm',
+  'https://mycad.work/lib-lta.js',
   'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Roboto:wght@300;400&display=swap'
 ];
 const key = u => crypto.createHash('sha256').update(u).digest('hex').slice(0, 40);

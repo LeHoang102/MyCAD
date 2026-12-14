@@ -22,13 +22,19 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      # Official builds: accounts / cloud / live sessions use the project set in the repository variables
-      # MYCAD_SUPABASE_URL and MYCAD_SUPABASE_KEY (publishable key only). Without them the build has no accounts.
-      - name: Account settings (optional)
-        if: vars.MYCAD_SUPABASE_URL != ''
+      # Official builds: accounts / cloud / live sessions use the project in the repository variables MYCAD_SUPABASE_URL and
+      # MYCAD_SUPABASE_KEY (publishable key only); MYCAD_LIBPACKS lists library packs (comma-separated URLs).
+      # Without them the build has no accounts and only the open-source library.
+      - name: Official settings (optional)
+        if: vars.MYCAD_SUPABASE_URL != '' || vars.MYCAD_LIBPACKS != ''
         shell: bash
+        env:
+          U: ${{ vars.MYCAD_SUPABASE_URL }}
+          K: ${{ vars.MYCAD_SUPABASE_KEY }}
+          LP: ${{ vars.MYCAD_LIBPACKS }}
         run: |
-          printf 'window.MYCAD_CONFIG = {\n  supabaseUrl: "%s",\n  supabaseAnonKey: "%s"\n};\n' "${{ vars.MYCAD_SUPABASE_URL }}" "${{ vars.MYCAD_SUPABASE_KEY }}" > ../web/config.js
+          node -e "const p=(process.env.LP||'').split(',').map(s=>s.trim()).filter(Boolean);require('fs').writeFileSync('../web/config.js','window.MYCAD_CONFIG = '+JSON.stringify({supabaseUrl:process.env.U||'',supabaseAnonKey:process.env.K||'',libPacks:p},null,2)+';\n')"
+          cat ../web/config.js
       - run: node scripts/sync-web.mjs ../web
       - run: node scripts/prefetch-cdn.mjs
       # Optional code signing (removes the "Windows protected your PC" warning): add repository secrets

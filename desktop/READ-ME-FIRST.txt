@@ -1,6 +1,11 @@
 MyCAD for Windows 1.0.0
 =======================
 
+New in this first version: Workspace and layouts (sheets A4–A0 with viewports at their own scales, title block,
+scale bar, north arrow, true-scale PDF plot), layer lineweights and linetypes, arc, ellipse, match properties,
+measuring (distance, coordinates, area), typed coordinates (X,Y · @dx,dy · distance<angle). Full list: CHANGELOG.md
+at github.com/LeHoang102/myCAD.
+
 Start
   1. Unzip this folder anywhere you like (for example Documents\MyCAD or C:\Tools\MyCAD). Keep the files together.
   2. Open the MyCAD folder and double-click MyCAD.exe.
@@ -24,14 +29,22 @@ Saving
   - MyCAD never overwrites a DXF that came from AutoCAD without asking where to save.
   - Export (image / PDF / DXF) opens the normal Windows Save dialog.
 
+Layouts
+  - Tabs at the bottom left: Workspace · Layout1 · + Layout. Layout menu: page setup, viewports, title block,
+    scale bar, north arrow, Plot to PDF (true scale). Select a viewport → Properties to set its scale.
+
 Everything else works like mycad.work: the same tools, library, layers, settings, accounts, cloud saves and
 live sessions (File → Join a live session… to join from a link someone sent you).
 
 Drawings saved in your web browser on mycad.work are stored in that browser. To bring them over: log in and use
 cloud saves, or open each drawing on mycad.work and use Save as DXF, then open the DXF here.
 
+Autosaved copies: File → Autosaved copies… (every 2 minutes while a drawing has unsaved changes).
+Updates: MyCAD tells you when a new version is on mycad.work/download.
+
 Remove MyCAD: File → Windows file types… → Remove, close MyCAD, then delete the MyCAD folder.
 Your drawings and settings are in %APPDATA%\MyCAD (delete that folder too to remove everything).
 
 MyCAD © 2026 Hoang Le Minh (Myformulas.net) · https://mycad.work
-AutoCAD and DWG are trademarks of Autodesk, Inc. MyCAD is not affiliated with Autodesk.
+Free software under the GNU AGPL-3.0 – source code: https://github.com/LeHoang102/myCAD
+AutoCAD and DWG are registered trademarks of Autodesk, Inc. MyCAD is not affiliated with, endorsed by or sponsored by Autodesk.

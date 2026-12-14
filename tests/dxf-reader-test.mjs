@@ -85,5 +85,10 @@ const bb = P => P.reduce((m, q) => [Math.min(m[0], q[0]), Math.min(m[1], q[1]), 
     ent('ARC_DIMENSION', 8, 0, 2, '*D2'), ent('3DLINE', 8, 0, 10, 0, 20, 5, 11, 3, 21, 5)].join('\n'), b));
   ok(r[0].t === 'pl' && near(r[0].pts[0][1], -0.5) && near(r[1].pts[1][0], 10) && near(r[1].pts[1][1], 0.5), 'multiline drawn as its two lines');
   ok(r[2].t === 'ln' && !r.skip.POINT && r[3].t === 'ln' && near(r[3].b[0], 3), 'arc dimension block, block points quiet, 3DLINE'); }
+// PC 1.0: linetypes and lineweights of layers and objects
+{ const t = [ent('TABLE', 2, 'LAYER'), ent('LAYER', 2, 'AXES', 70, 0, 62, 1, 6, 'CENTER2', 370, 35), ent('ENDTAB')].join('\n');
+  const r = parseDXF(dxf([ent('LINE', 8, 'AXES', 10, 0, 20, 0, 11, 100, 21, 0), ent('LINE', 8, 'AXES', 6, 'ACAD_ISO02W100', 370, 50, 48, 2, 10, 0, 20, 5, 11, 100, 21, 5)].join('\n'), '', t));
+  ok(r.layers.AXES.lt === 'CENTER2' && r.layers.AXES.lw === 35, 'layer linetype and lineweight read');
+  ok(!r[0].lt && r[1].lt === 'DASHED' && r[1].lw === 0.5 && r[1].lts === 2, 'object linetype (ISO name), lineweight, linetype scale'); }
 console.log(f ? `FAILED ${f} of ${n}` : `all ${n} checks passed – MyCAD DXF / DWG reader`);
 if (f) process.exit(1);

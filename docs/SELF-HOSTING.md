@@ -38,6 +38,13 @@ To switch them on:
    "Allow only private channels"). Sessions use broadcast on channels named `mycad-<code>`; nothing is stored.
 5. Put the project URL and the **publishable (anon) key** in `web/config.js`. Never the secret / service_role key.
 
+## Library packs (optional)
+`web/config.js` may list extra library scripts: `libPacks: ["https://example.com/my-pack.js"]`. A pack calls
+`MYCAD_LIBPACK(A => ({ items: [...], meta: { 'Item name': { fam: 'Family', cp: 'top' } } }))`; `A` holds MyCAD's drawing
+helpers (`PL`, `LN`, `CI`, `TX`, `DM`, `rect`, `arcPts`, `fmt`, `offsetEnt`, …, see `LIBAPI` in `web/index.html`). Items use
+the same format as the built-in library (`name`, `cat`, `params`, `sizes`, `gen`). See `tests/libpack-test.py` for an example.
+The official builds load the agency standard details this way; they are not part of this repository.
+
 Check your row-level security before going live: with the publishable key anyone can call your project's API.
 
 ## Desktop version

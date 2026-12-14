@@ -24,5 +24,8 @@ contextBridge.exposeInMainWorld('mycadDesktop', Object.freeze({
   fileTypes: on => ipcRenderer.invoke('file-types', !!on),
   googleLogin: sbUrl => ipcRenderer.invoke('google-login', sbUrl),
   join: code => ipcRenderer.invoke('join', code),
+  autosave: (name, id, data) => ipcRenderer.invoke('autosave', { name, id, data }),
+  openAutosaves: () => ipcRenderer.invoke('open-autosaves'),
+  openDownload: () => ipcRenderer.invoke('open-download'),
   pathFor: file => { try { return webUtils.getPathForFile(file) || ''; } catch (_) { return ''; } }
 }));

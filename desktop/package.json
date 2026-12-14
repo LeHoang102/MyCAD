@@ -2,13 +2,13 @@
   "name": "mycad-desktop",
   "productName": "MyCAD",
   "version": "1.0.0",
-  "description": "MyCAD for Windows – light CAD for civil engineers (desktop version of mycad.work)",
+  "description": "MyCAD for Windows – light CAD for civil engineers",
   "author": "Myformulas.net",
   "homepage": "https://mycad.work",
   "license": "AGPL-3.0-only",
   "main": "main.js",
   "mycad": {
-    "webRelease": "R70",
+    "webRelease": "PC 1.0",
     "electron": "45.7.0"
   },
   "scripts": {
@@ -79,7 +79,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "MyCAD",
-      "license": "LICENSE.txt"
+      "license": "LICENSE.txt",
+      "artifactName": "MyCAD-Setup-${version}.exe"
     },
     "portable": {
       "artifactName": "MyCAD-${version}-portable.exe"

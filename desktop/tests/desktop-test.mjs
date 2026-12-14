@@ -108,6 +108,13 @@ ok(own === 'Site plan', 'first tab is the DXF again');
 const dx = await T(`dxfOut(true)`);
 ok(/MYCAD:/.test(dx) && /\nLINE\n|\r\nLINE\r\n|\n\s*LINE/.test(dx), 'DXF output has entities and the embedded MyCAD project');
 
+// 7b. layouts work in the desktop app: viewport, true-scale plot canvas, saved with the drawing
+await T(`(newLayout(),true)`);
+const lo = await T(`({sp:SP,vp:!!ents.find(e=>e.t==='vp'),w:plotCanvas(curLayout(),100,true,true,false).c.width,saved:snapDoc().lo.length,model:modelEnts().length})`);
+ok(lo.sp === 1 && lo.vp && Math.abs(lo.w - 1654) < 3 && lo.saved === 1 && lo.model === 3, 'layout with viewport, A3 plot canvas, saved: ' + JSON.stringify(lo));
+await T(`(spSwitch(0),true)`);
+ok(await T(`SP===0&&ents.length===3`), 'back to the Workspace');
+
 // 8. live-session links point to mycad.work, not to the local app
 ok(await T(`coLink('abc123xyz')`) === 'https://mycad.work/?join=abc123xyz', 'live-session link: ' + await T(`coLink('abc123xyz')`));
 
@@ -137,6 +144,7 @@ await page.screenshot({ path: shot });
 const realErr = errors.filter(e => !/fonts\.googleapis|cdn\/|Failed to load resource|manifest/.test(e));
 ok(realErr.length === 0, 'no script errors' + (realErr.length ? ': ' + realErr.slice(0, 3).join(' / ') : ''));
 
+await T(`(dirty=false,TABS.forEach(t=>{if(t)t.dirty=false}),true)`);
 await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.webContents.removeAllListeners('will-prevent-unload'); w.webContents.on('will-prevent-unload', e => e.preventDefault()); });
 await app.close();
 console.log(fails ? `${fails} FAILED` : 'All desktop checks passed');

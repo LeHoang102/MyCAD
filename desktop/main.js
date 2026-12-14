@@ -26,7 +26,10 @@ const ICON = path.join(__dirname, 'build', 'icon.ico');
 const OPEN_EXT = /\.(dxf|dwg|mycad|json)$/i;
 const MAX_OPEN = { dwg: 60e6, other: 250e6 };
 // Only these hosts can be reached through the local cache (pdf.js, jsPDF, the DWG converter, the two web fonts)
-const CDN_HOSTS = new Set(['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com']);
+const CDN_HOSTS = new Set(['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'mycad.work']);
+// files on mycad.work (library packs) change: fetch them first, use the cached copy only when offline
+const FRESH_HOSTS = new Set(['mycad.work']);
+const RELEASES_API = 'https://api.github.com/repos/LeHoang102/myCAD/releases/latest', DOWNLOAD_PAGE = 'https://mycad.work/download/';
 const LOOPBACK_PORTS = [53682, 53683, 53684, 53685];
 const PROGID = 'MyCAD.Drawing';
 
@@ -48,7 +51,7 @@ const writable = new Set();  // files MyCAD may overwrite without asking (chosen
 
 /* ---------- small state file: window size, recent files, last folder ---------- */
 const STATE_FILE = () => path.join(app.getPath('userData'), 'desktop-state.json');
-let state = { bounds: null, maximized: true, recent: [], lastDir: '', firstRunDone: false };
+let state = { bounds: null, maximized: true, recent: [], lastDir: '', firstRunDone: false, updChecked: 0, updSeen: '' };
 function loadState() {
   try { state = Object.assign(state, JSON.parse(fs.readFileSync(STATE_FILE(), 'utf8'))); } catch (_) {}
   if (!Array.isArray(state.recent)) state.recent = [];
@@ -100,7 +103,20 @@ async function serveCdn(rest) {
   if (!CDN_HOSTS.has(host)) return resp(403, 'Host not allowed');
   const url = 'https://' + rest;
   const key = cdnKey(url);
-  let hit = await readCached(seedDir(), key) || await readCached(cacheDir(), key);
+  let hit = FRESH_HOSTS.has(host) ? null : await readCached(seedDir(), key) || await readCached(cacheDir(), key);
+  if (!hit && FRESH_HOSTS.has(host)) {
+    try {
+      const r = await net.fetch(url, { signal: AbortSignal.timeout(6000) });
+      if (r.ok) {
+        hit = { type: r.headers.get('content-type') || 'text/javascript', body: Buffer.from(await r.arrayBuffer()) };
+        await fsp.mkdir(cacheDir(), { recursive: true });
+        await fsp.writeFile(path.join(cacheDir(), key), hit.body);
+        await fsp.writeFile(path.join(cacheDir(), key + '.json'), JSON.stringify({ url, type: hit.type, t: Date.now() }));
+      } else if (r.status === 404) return resp(404, 'Not found');
+    } catch (_) {}
+    if (!hit) hit = await readCached(cacheDir(), key) || await readCached(seedDir(), key);
+    if (!hit) return resp(504, 'Offline');
+  }
   if (!hit) {
     try {
       const r = await net.fetch(url);
@@ -333,7 +349,7 @@ const FILTERS = {
 };
 
 function ipc() {
-  ipcMain.on('ready', e => { if (win && e.sender === win.webContents) { rendererReady = true; flush(); } });
+  ipcMain.on('ready', e => { if (win && e.sender === win.webContents) { rendererReady = true; flush(); setTimeout(checkUpdate, 6000); } });
   ipcMain.on('set-title', (_e, t) => { if (win) win.setTitle(String(t || 'MyCAD').slice(0, 200)); });
   ipcMain.on('info', e => { e.returnValue = { version: PKG.version, web: PKG.mycad.webRelease, electron: process.versions.electron, platform: process.platform, test: process.env.MYCAD_TEST === '1' }; });
 
@@ -377,6 +393,19 @@ function ipc() {
     return p;
   });
   ipcMain.handle('file-types', (_e, on) => fileTypes(!!on));
+  // autosave copies on disk (in addition to MyCAD's own recovery in the app): %APPDATA%\MyCAD\autosave, newest 20 kept
+  ipcMain.handle('autosave', async (_e, { name, id, data }) => {
+    const dir = path.join(app.getPath('userData'), 'autosave');
+    await fsp.mkdir(dir, { recursive: true });
+    const f = path.join(dir, safeFile(name || 'Untitled').replace(/\.+$/, '') + ' (' + String(id || 'new').replace(/[^a-z0-9]/gi, '').slice(0, 12) + ').mycad');
+    await fsp.writeFile(f + '.tmp', toBuf(data)); await fsp.rename(f + '.tmp', f);
+    writable.add(f.toLowerCase());
+    const all = (await fsp.readdir(dir)).filter(x => x.endsWith('.mycad')).map(x => ({ x, t: fs.statSync(path.join(dir, x)).mtimeMs })).sort((a, b) => b.t - a.t);
+    for (const o of all.slice(20)) { try { await fsp.unlink(path.join(dir, o.x)); } catch (_) {} }
+    return f;
+  });
+  ipcMain.handle('open-autosaves', async () => { const dir = path.join(app.getPath('userData'), 'autosave'); await fsp.mkdir(dir, { recursive: true }); shell.openPath(dir); });
+  ipcMain.handle('open-download', () => shell.openExternal(DOWNLOAD_PAGE));
   ipcMain.handle('google-login', (_e, sbUrl) => googleLogin(sbUrl));
   ipcMain.handle('join', (_e, code) => {
     if (!/^[a-z0-9]{6,20}$/i.test(code || '')) throw new Error('That is not a session code');
@@ -393,6 +422,20 @@ app.on('second-instance', (_e, argv) => {
   if (a.files.length) queueOpen(a.files);
   else if (a.join && win) win.loadURL(ORIGIN + '/index.html?join=' + a.join);
 });
+
+/* ---------- new version? (GitHub Releases of the open-source repo; once a day) ---------- */
+const newer = (a, b) => { const p = v => String(v).replace(/^v/, '').split(/[.-]/).map(x => parseInt(x, 10) || 0); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function checkUpdate() {
+  if (Date.now() - (state.updChecked || 0) < 20 * 3600e3) { if (state.updSeen && newer(state.updSeen, PKG.version)) tellUpdate(state.updSeen); return; }
+  try {
+    const r = await net.fetch(RELEASES_API, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'MyCAD/' + PKG.version }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return;
+    const j = await r.json(), v = String(j.tag_name || '').replace(/^v/, '');
+    state.updChecked = Date.now(); state.updSeen = v; saveState();
+    if (v && newer(v, PKG.version)) tellUpdate(v);
+  } catch (_) {}
+}
+function tellUpdate(v) { if (win) win.webContents.send('command', { t: 'update', ver: v, url: DOWNLOAD_PAGE }); }
 
 app.whenReady().then(() => {
   loadState();

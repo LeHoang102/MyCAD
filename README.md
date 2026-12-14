@@ -16,9 +16,12 @@ This repository is the open-source core of MyCAD, licensed under the
 | `tests/` | Automated tests (Node + Playwright) |
 | `docs/` | Self-hosting notes |
 
-Features: lines, polylines, rectangles, circles, text, leaders; linear / aligned / continuous / angle / radius
+Features: Workspace and **layouts** (paper sheets A4–A0 with viewports at different scales, title block with fields,
+scale bar, north arrow, true-scale PDF plot); layer **lineweights and linetypes**; lines, polylines, rectangles, circles,
+arcs, ellipses, text, leaders; linear / aligned / continuous / angle / radius
 dimensions with named dimension and text styles; trim, extend, offset, fillet, chamfer, array, hatch, revision cloud,
-mirror, rotate, scale, join, explode, group; layers; grid, snaps, ortho; photo and PDF backgrounds with perspective
+mirror, rotate, scale, join, explode, group, match properties; distance / coordinates / area measuring; typed
+coordinates (`X,Y`, `@dx,dy`, `distance<angle`); layers; grid, snaps, ortho; photo and PDF backgrounds with perspective
 straightening; a parametric library (steel H-sections and beams, sheet piles, cofferdams, SBP walls, D-walls,
 retaining walls, vehicle impact guardrails, concrete barriers); DXF open and save (AutoCAD R12+); opening AutoCAD
 `.dwg` files through GNU LibreDWG; image / PDF export; keyboard commands in AutoCAD style; optional accounts, cloud
@@ -46,9 +49,12 @@ your own Supabase project – see [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md).
 ```bash
 node tests/dxf-reader-test.mjs                   # DXF / DWG reader
 python3 tests/serve.py &                         # serves web/ at http://localhost:8890/mycad/
-python3 tests/library-test.py                    # + commands-test.py, dimensions-test.py, styles-test.py (Playwright)
+python3 tests/library-test.py                    # + commands-, dimensions-, styles-, pc10-, libpack-test.py (Playwright)
 cd desktop && ELECTRON=path/to/electron node tests/desktop-test.mjs
 ```
+
+Version history: [CHANGELOG.md](CHANGELOG.md). Windows downloads: [mycad.work/download](https://mycad.work/download/)
+(files from this repository's GitHub Releases).
 
 ## Contributing
 
