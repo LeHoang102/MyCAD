@@ -38,6 +38,14 @@ To switch them on:
    "Allow only private channels"). Sessions use broadcast on channels named `mycad-<code>`; nothing is stored.
 5. Put the project URL and the **publishable (anon) key** in `web/config.js`. Never the secret / service_role key.
 
+## Feedback messages (optional)
+Help → *Send feedback* stores messages (with an optional error log and drawing) in a table `mycad_feedback` of the
+same Supabase project: run [feedback.sql](feedback.sql) once in the SQL editor. Users can only add messages; read
+them in the Supabase dashboard. Without the table MyCAD opens a prefilled GitHub issue instead.
+
+User profiles (own shortcuts, styles, templates) are saved as `<user id>/_profile.json` in the same storage bucket as
+the drawings – no extra setup.
+
 ## Library packs (optional)
 `web/config.js` may list extra library scripts: `libPacks: ["https://example.com/my-pack.js"]`. A pack calls
 `MYCAD_LIBPACK(A => ({ items: [...], meta: { 'Item name': { fam: 'Family', cp: 'top' } } }))`; `A` holds MyCAD's drawing

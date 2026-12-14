@@ -60,8 +60,28 @@
   let UPD = '';
   D.onCommand(c => {
     if (c && c.t === 'flash') flash(String(c.msg || ''), 7000);
-    if (c && c.t === 'update' && /^[0-9][0-9a-z.-]*$/i.test(c.ver || '')) { UPD = c.ver; flash('MyCAD ' + UPD + ' is available – File → Download the new version', 9000); }
+    if (c && c.t === 'update' && /^[0-9][0-9a-z.-]*$/i.test(c.ver || '')) { UPD = c.ver; flash('MyCAD ' + UPD + ' is available – File → Update MyCAD', 9000); }
+    if (c && c.t === 'updprog') flash(c.st === 'sums' ? 'Update: checking the release…' : c.st === 'get' ? 'Update: downloading MyCAD ' + UPD + (c.pct >= 0 ? ' – ' + c.pct + ' %' : '…') : 'Update: installing – MyCAD closes and opens again by itself', 60000);
   });
+  /* owner 14 Dec 2026: update the installed MyCAD in place (the installer replaces this version in its own folder; drawings and
+     settings in AppData stay). Unsaved drawings are saved or confirmed first, because MyCAD closes while it updates. */
+  async function updateFlow(ask) {
+    let info = null;
+    try { info = await D.updateCheck(); } catch (_) {}
+    if (!info || !info.newer) { flash(info && info.latest ? 'MyCAD ' + D.version + ' is the latest version' : 'Could not check for updates – are you online?', 5000); return; }
+    UPD = info.latest;
+    if (info.portable) { flash('This is the portable MyCAD: download the new version from the download page', 6000); D.openDownload(); return; }
+    const others = TABS.some((t, i) => i !== TI && t && t.dirty && t.ents.length);
+    if (others) { flash('Save the other open drawings first (they have changes), then update', 7000); return; }
+    askSave(async () => {
+      const ok = await confirmBox('Update MyCAD ' + D.version + ' to ' + UPD + '? MyCAD closes, installs the new version over this one and opens again. Your drawings and settings are kept.', 'Update now', 'Later');
+      if (!ok) return;
+      dirty = false;
+      const r = await D.updateInstall();
+      if (!r || !r.ok) flash(r && r.why === 'error' ? 'Update failed: ' + r.msg : r && r.why === 'noasset' ? 'The new version has no installer yet – try again later or use the download page' : 'Update not started', 9000);
+    });
+  }
+  window.mycadUpdate = updateFlow;
 
   /* autosave copies on disk every 2 minutes while a drawing has unsaved changes */
   const AKEY = new WeakMap();
@@ -153,7 +173,7 @@
       mi('d-save', (f && f.own ? 'Save to ' + esc(short(f.path)) : 'Save to file…') + ' <small class="dk">Ctrl+Shift+S</small>') +
       mi('d-saveas', 'Save to file as…');
     if (RECENT.length) h += '<div class="mh">Recent files</div>' + RECENT.slice(0, 6).map((p, i) => mi('d-r:' + i, esc(short(p)) + '<small class="dk">' + esc(dirOf(p)) + '</small>')).join('');
-    h += '<div class="msep"></div>' + mi('d-autos', 'Autosaved copies…') + mi('d-join', 'Join a live session…') + mi('d-types', 'Windows file types…') + mi('d-about', 'About MyCAD for Windows') + (UPD ? mi('d-upd', '⬆ Download the new version ' + esc(UPD)) : '');
+    h += '<div class="msep"></div>' + mi('d-autos', 'Autosaved copies…') + mi('d-join', 'Join a live session…') + mi('d-types', 'Windows file types…') + mi('d-about', 'About MyCAD for Windows') + (UPD ? mi('d-upd', '⬆ Update MyCAD to ' + esc(UPD)) : mi('d-chk', 'Check for updates'));
     return h;
   };
   window.mycadDesktopMenuAct = a => {
@@ -165,7 +185,7 @@
     else if (a === 'd-types') openSheet('sh-dtypes');
     else if (a === 'd-about') openSheet('sh-dabout');
     else if (a === 'd-autos') D.openAutosaves();
-    else if (a === 'd-upd') D.openDownload();
+    else if (a === 'd-upd' || a === 'd-chk') updateFlow();
   };
 
   /* ---------- small windows (same look as MyCAD's own sheets) ---------- */

@@ -406,6 +406,8 @@ function ipc() {
   });
   ipcMain.handle('open-autosaves', async () => { const dir = path.join(app.getPath('userData'), 'autosave'); await fsp.mkdir(dir, { recursive: true }); shell.openPath(dir); });
   ipcMain.handle('open-download', () => shell.openExternal(DOWNLOAD_PAGE));
+  ipcMain.handle('update-install', () => installUpdate());
+  ipcMain.handle('update-check', async () => { await checkUpdate(true); return { cur: PKG.version, latest: state.updSeen || '', newer: !!(state.updSeen && newer(state.updSeen, PKG.version)), portable: isPortable() }; });
   ipcMain.handle('google-login', (_e, sbUrl) => googleLogin(sbUrl));
   ipcMain.handle('join', (_e, code) => {
     if (!/^[a-z0-9]{6,20}$/i.test(code || '')) throw new Error('That is not a session code');
@@ -425,15 +427,65 @@ app.on('second-instance', (_e, argv) => {
 
 /* ---------- new version? (GitHub Releases of the open-source repo; once a day) ---------- */
 const newer = (a, b) => { const p = v => String(v).replace(/^v/, '').split(/[.-]/).map(x => parseInt(x, 10) || 0); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-async function checkUpdate() {
-  if (Date.now() - (state.updChecked || 0) < 20 * 3600e3) { if (state.updSeen && newer(state.updSeen, PKG.version)) tellUpdate(state.updSeen); return; }
+async function checkUpdate(force) {
+  if (!force && Date.now() - (state.updChecked || 0) < 20 * 3600e3) { if (state.updSeen && newer(state.updSeen, PKG.version)) tellUpdate(state.updSeen); return; }
   try {
     const r = await net.fetch(RELEASES_API, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'MyCAD/' + PKG.version }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return;
     const j = await r.json(), v = String(j.tag_name || '').replace(/^v/, '');
-    state.updChecked = Date.now(); state.updSeen = v; saveState();
+    const A = Array.isArray(j.assets) ? j.assets : [], url = n => { const a = A.find(x => x && x.name === n); return a ? String(a.browser_download_url || '') : ''; };
+    state.updChecked = Date.now(); state.updSeen = v;
+    state.updSetup = url('MyCAD-Setup-' + v + '.exe'); state.updSums = url('SHA256SUMS.txt'); saveState();
     if (v && newer(v, PKG.version)) tellUpdate(v);
   } catch (_) {}
+}
+/* ---------- updating the installed MyCAD in place (owner 14 Dec 2026) ----------
+   "Update now" downloads MyCAD-Setup-<new>.exe from the GitHub release, checks it against the release's SHA256SUMS.txt,
+   then runs it silently (/S): the installer finds the existing installation and replaces it in the same folder – drawings,
+   settings, recent files and autosaved copies (all in the user's AppData) are kept. --force-run starts the new MyCAD when done.
+   The portable .exe cannot replace itself: it opens the download page instead. */
+const isPortable = () => !!process.env.PORTABLE_EXECUTABLE_FILE || !app.isPackaged;
+const okUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' && (x.hostname === 'github.com' || x.hostname.endsWith('.githubusercontent.com')); } catch (_) { return false; } };
+let updating = false;
+async function installUpdate() {
+  if (isPortable()) { shell.openExternal(DOWNLOAD_PAGE); return { ok: false, why: 'portable' }; }
+  if (updating) return { ok: false, why: 'busy' };
+  updating = true;
+  const say = (st, pct) => { if (win) win.webContents.send('command', { t: 'updprog', st, pct }); };
+  try {
+    await checkUpdate(true);
+    const v = state.updSeen;
+    if (!v || !newer(v, PKG.version)) return { ok: false, why: 'latest' };
+    if (!okUrl(state.updSetup) || !okUrl(state.updSums)) return { ok: false, why: 'noasset' };
+    say('sums');
+    const sr = await net.fetch(state.updSums, { signal: AbortSignal.timeout(30000) });
+    if (!sr.ok) throw new Error('checksum list: HTTP ' + sr.status);
+    const name = 'MyCAD-Setup-' + v + '.exe', line = (await sr.text()).split(/\r?\n/).find(l => l.trim().endsWith(name)), want = line ? line.trim().split(/\s+/)[0].toLowerCase() : '';
+    if (!/^[0-9a-f]{64}$/.test(want)) throw new Error('no checksum for ' + name);
+    say('get', 0);
+    const r = await net.fetch(state.updSetup, { signal: AbortSignal.timeout(15 * 60e3) });
+    if (!r.ok || !r.body) throw new Error('download: HTTP ' + r.status);
+    const total = +r.headers.get('content-length') || 0, dir = path.join(app.getPath('temp'), 'mycad-update'), file = path.join(dir, name);
+    await fsp.mkdir(dir, { recursive: true });
+    const h = crypto.createHash('sha256'), out = fs.createWriteStream(file), rd = r.body.getReader();
+    let got = 0, lastPct = -1;
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      h.update(value); got += value.length;
+      if (!out.write(Buffer.from(value))) await new Promise(res => out.once('drain', res));
+      const pct = total ? Math.floor(got / total * 100) : -1; if (pct !== lastPct) { lastPct = pct; say('get', pct); }
+    }
+    await new Promise((res, rej) => out.end(err => err ? rej(err) : res()));
+    if (h.digest('hex') !== want) { try { await fsp.unlink(file); } catch (_) {} throw new Error('the download is damaged (checksum does not match) – try again'); }
+    say('run');
+    const { spawn } = require('child_process');
+    const ch = spawn(file, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: false });
+    ch.unref();
+    setTimeout(() => app.quit(), 400);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, why: 'error', msg: String(err && err.message || err) };
+  } finally { updating = false; }
 }
 function tellUpdate(v) { if (win) win.webContents.send('command', { t: 'update', ver: v, url: DOWNLOAD_PAGE }); }
 

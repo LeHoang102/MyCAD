@@ -19,8 +19,11 @@ This repository is the open-source core of MyCAD, licensed under the
 Features: Workspace and **layouts** (paper sheets A4–A0 with viewports at different scales, title block with fields,
 scale bar, north arrow, true-scale PDF plot); layer **lineweights and linetypes**; lines, polylines, rectangles, circles,
 arcs, ellipses, text, leaders; linear / aligned / continuous / angle / radius
-dimensions with named dimension and text styles; trim, extend, offset, fillet, chamfer, array, hatch, revision cloud,
-mirror, rotate, scale, join, explode, group, match properties; distance / coordinates / area measuring; typed
+dimensions (associative) with named dimension and text styles; trim, extend, offset, fillet, chamfer, array, hatch,
+revision cloud by points, stretch, break, lengthen, divide, measure, mirror, rotate, scale, join, explode, group, match
+properties; quick select, select similar, find and replace, copy / paste with base point, purge; chainage, spot levels,
+slope labels, area tables; own typed commands, keys, styles and templates; object snaps and polar tracking;
+distance / coordinates / area measuring; typed
 coordinates (`X,Y`, `@dx,dy`, `distance<angle`); layers; grid, snaps, ortho; photo and PDF backgrounds with perspective
 straightening; a parametric library (steel H-sections and beams, sheet piles, cofferdams, SBP walls, D-walls,
 retaining walls, vehicle impact guardrails, concrete barriers); DXF open and save (AutoCAD R12+); opening AutoCAD
@@ -49,7 +52,7 @@ your own Supabase project – see [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md).
 ```bash
 node tests/dxf-reader-test.mjs                   # DXF / DWG reader
 python3 tests/serve.py &                         # serves web/ at http://localhost:8890/mycad/
-python3 tests/library-test.py                    # + commands-, dimensions-, styles-, pc10-, libpack-test.py (Playwright)
+python3 tests/library-test.py                    # + commands-, dimensions-, styles-, pc10-, libpack-, release-test.py (Playwright)
 cd desktop && ELECTRON=path/to/electron node tests/desktop-test.mjs
 ```
 

@@ -10,7 +10,11 @@ const pre = `const TAU=Math.PI*2,LS=1.4;const dist=(a,b)=>Math.hypot(a[0]-b[0],a
 function arcPts(c,r,a0,sw,n){const k=n||Math.max(8,Math.ceil(Math.abs(sw)/(Math.PI/24))),o=[];for(let j=0;j<=k;j++){const a=a0+sw*j/k;o.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)])}return o}
 function inPoly(q,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if(((a[1]>q[1])!==(b[1]>q[1]))&&(q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0]))c=!c}return c}`;
 const api = new Function(pre + src + ';return {parseDXF,dxfDecode,mtextStr,dxfStr,aciCol,bspline,keyhole,polyArea}')();
-const { parseDXF, dxfDecode, mtextStr, aciCol, polyArea } = api;
+const { dxfDecode, mtextStr, aciCol, polyArea } = api;
+/* MyCAD 1.0 keeps blocks as groups: the older checks look at the drawn parts, so they read the flattened list */
+const fl = e => e.t === 'gr' ? e.items.flatMap(fl) : [e];
+const parseRaw = api.parseDXF;
+const parseDXF = t => { const r = parseRaw(t); if (!r) return r; const o = r.flatMap(fl); for (const k of ['skip', 'layers', 'space', 'cut', 'dsty']) o[k] = r[k]; return o; };
 let n = 0, f = 0; const ok = (c, m) => { n++; if (!c) { f++; console.log('FAIL', m) } };
 const near = (a, b, t = 1e-6) => Math.abs(a - b) < t;
 const D = (...pairs) => pairs.flat().join('\n');
@@ -66,7 +70,7 @@ const bb = P => P.reduce((m, q) => [Math.min(m[0], q[0]), Math.min(m[1], q[1]), 
   ok(r[0].t === 'ha' && r[0].pts.length === 4 && near(Math.abs(polyArea(r[0].pts)), 100), 'SOLID → filled square (corner order 1-2-4-3)');
   ok(r[1].t === 'pl' && r[1].pts.length === 3, 'leader line');
   const arc = r[2].pts; ok(arc.length > 5 && near(Math.min(...arc.map(q => q[1])), -5, 0.05), 'polyline vertex bulge → half circle below');
-  ok(r.skip['3DSOLID'] === 1 && r.skip.IMAGE === 1 && r.skip.POINT === 1 && r.length === 3, 'skipped types counted, invisible line left out');
+  ok(r.skip['3DSOLID'] === 1 && r.skip.IMAGE === 1 && !r.skip.POINT && r.length === 4 && r[3].t === 'po', 'skipped types counted, points kept (MyCAD 1.0), invisible line left out');
   const p = parseDXF(dxf([ent('LINE', 8, 0, 67, 1, 10, 0, 20, 0, 11, 1, 21, 0)].join('\n'))); ok(p.length === 1 && p.space === 'paper', 'paper space used only when model space is empty'); }
 // 9. MULTILEADER text + leader line
 { const r = parseDXF(dxf(ent('MULTILEADER', 8, 0, 300, 'CONTEXT_DATA{', 40, 1, 10, 50, 20, 50, 41, 3, 304, 'PILE P1', 12, 52, 22, 53, 302, 'LEADER{', 10, 50, 20, 50, 304, 'LEADER_LINE{', 10, 0, 20, 0, 305, '}', 303, '}', 301, '}')));
@@ -90,5 +94,30 @@ const bb = P => P.reduce((m, q) => [Math.min(m[0], q[0]), Math.min(m[1], q[1]), 
   const r = parseDXF(dxf([ent('LINE', 8, 'AXES', 10, 0, 20, 0, 11, 100, 21, 0), ent('LINE', 8, 'AXES', 6, 'ACAD_ISO02W100', 370, 50, 48, 2, 10, 0, 20, 5, 11, 100, 21, 5)].join('\n'), '', t));
   ok(r.layers.AXES.lt === 'CENTER2' && r.layers.AXES.lw === 35, 'layer linetype and lineweight read');
   ok(!r[0].lt && r[1].lt === 'DASHED' && r[1].lw === 0.5 && r[1].lts === 2, 'object linetype (ISO name), lineweight, linetype scale'); }
+// 15. MyCAD 1.0: blocks stay blocks (named group, insertion data, attributes inside)
+{ const b = blk('PILE', [0, 0], [ent('CIRCLE', 8, 0, 10, 0, 20, 0, 40, 300), ent('LINE', 8, 0, 10, -300, 20, 0, 11, 300, 21, 0)].join('\n'));
+  const r = parseRaw(dxf([ent('INSERT', 8, 'PILES', 2, 'PILE', 10, 1000, 20, 500, 50, 90, 66, 1), ent('ATTRIB', 8, 'PILES', 10, 1000, 20, 900, 40, 100, 1, 'P12', 2, 'MARK', 70, 0), ent('SEQEND', 8, 'PILES'), ent('LINE', 8, 0, 10, 0, 20, 0, 11, 1, 21, 0)].join('\n'), b));
+  const g = r[0];
+  ok(r.length === 2 && g.t === 'gr' && g.name === 'PILE' && g.ln === 'PILES' && g.blk && near(g.blk.p[0], 1000) && near(g.blk.r, Math.PI / 2), 'INSERT kept as one block group: ' + JSON.stringify(r.map(e => e.t)));
+  ok(g.items.length === 3 && g.items.some(e => e.t === 'ci' && e.ln === 'PILES') && g.items.some(e => e.t === 'tx' && e.s === 'P12' && e.at === 'MARK'), 'block parts and attribute inside the group'); }
+// 16. MyCAD 1.0: dimensions become MyCAD dimensions with the style's sizes
+{ const t = [ent('TABLE', 2, 'DIMSTYLE'), ent('DIMSTYLE', 2, 'CIVIL', 70, 0, 40, 100, 41, 2.5, 42, 1, 44, 1.5, 140, 2.5, 142, 0, 144, 1, 271, 0), ent('ENDTAB')].join('\n');
+  const r = parseRaw(dxf([ent('DIMENSION', 8, 'DIM', 2, '*D1', 3, 'CIVIL', 10, 0, 20, 800, 13, 0, 20 + 3, 0, 14, 5000, 24, 0, 70, 32, 50, 0),
+    ent('DIMENSION', 8, 'DIM', 2, '*D2', 3, 'CIVIL', 1, 'L = <>', 10, 0, 20, 500, 13, 0, 23, 0, 14, 3000, 24, 4000, 70, 33),
+    ent('DIMENSION', 8, 'DIM', 2, '*D3', 10, 100, 20, 100, 15, 400, 25, 500, 70, 36),
+    ent('DIMENSION', 8, 'DIM', 2, '*D4', 10, 0, 20, 0, 15, 200, 25, 0, 70, 35),
+    ent('DIMENSION', 8, 'DIM', 2, '*D5', 13, 0, 23, 0, 14, 100, 24, 0, 15, 0, 25, 0, 10, 0, 20, 100, 16, 70, 26, 70, 70, 34)].join('\n'), '', t));
+  const [li, al, ra, di, an] = r;
+  ok(li.t === 'dm' && near(li.d, 0) && near(li.o, 800) && li.b[0] === 5000 && li.dsn === 'CIVIL', 'linear dimension: ' + JSON.stringify(li));
+  ok(al.t === 'dm' && al.d === undefined && al.ov === 'L = <>' && near(al.o, 300, 1e-6), 'aligned dimension with text override: ' + JSON.stringify(al));
+  ok(ra.t === 'rd' && near(ra.r, 500) && !ra.dia && di.t === 'rd' && di.dia && near(di.r, 100), 'radius and diameter');
+  ok(an.t === 'an' && near(an.rr, Math.hypot(70, 70)) && near(an.c[0], 0) && near(an.c[1], 0), 'angular dimension (2 lines): ' + JSON.stringify(an));
+  ok(r.dsty.CIVIL.sc === 100 && r.dsty.CIVIL.txt === 2.5, 'dimension style table read'); }
+// 17. MyCAD 1.0: hatch polyline boundary where only some vertices carry a bulge; pattern lines read from the DXF
+{ const r = parseRaw(dxf(ent('HATCH', 8, 0, 2, 'ANSI31', 70, 0, 91, 1, 92, 3, 72, 1, 73, 1, 93, 4, 10, 0, 20, 0, 10, 100, 20, 0, 42, 0.5, 10, 100, 20, 100, 10, 0, 20, 100, 97, 0,
+    75, 0, 76, 1, 52, 0, 41, 1, 77, 0, 78, 1, 53, 45, 43, 0, 44, 0, 45, -2.2450640303, 46, 2.2450640303, 79, 0, 98, 0)));
+  const h = r[0], xs = h.pts.map(q => q[0]);
+  ok(h.t === 'ha' && Math.max(...xs) > 110 && h.pts.length > 6, 'optional per-vertex bulge read in order');
+  ok(h.pat === 'dxf' && h.pn === 'ANSI31' && h.pd.length === 1 && near(h.pd[0].a, 45) && near(h.sc, 3.175, 1e-3), 'pattern lines kept: ' + JSON.stringify(h.pd)); }
 console.log(f ? `FAILED ${f} of ${n}` : `all ${n} checks passed – MyCAD DXF / DWG reader`);
 if (f) process.exit(1);

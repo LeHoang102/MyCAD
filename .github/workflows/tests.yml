@@ -23,6 +23,6 @@ jobs:
       - name: Browser tests
         run: |
           python tests/serve.py & sleep 1
-          for t in library-test commands-test dimensions-test styles-test pc10-test libpack-test; do
+          for t in library-test commands-test dimensions-test styles-test pc10-test libpack-test release-test; do
             out=$(python tests/$t.py); echo "$out"; echo "$out" | grep -q FAILED && exit 1 || true
           done

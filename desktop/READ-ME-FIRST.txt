@@ -1,10 +1,17 @@
 MyCAD for Windows 1.0.0
 =======================
 
-New in this first version: Workspace and layouts (sheets A4–A0 with viewports at their own scales, title block,
-scale bar, north arrow, true-scale PDF plot), layer lineweights and linetypes, arc, ellipse, match properties,
-measuring (distance, coordinates, area), typed coordinates (X,Y · @dx,dy · distance<angle). Full list: CHANGELOG.md
-at github.com/LeHoang102/myCAD.
+First public version: Workspace and layouts (sheets A4–A0 with viewports, title block, true-scale PDF plot),
+lineweights and linetypes, Properties table below the actions, own shortcuts (Help → Commands and shortcuts, F1),
+own styles and templates, object snaps and polar tracking, stretch / break / lengthen / divide, quick select, find
+and replace, copy and paste with base point, chainage / levels / slopes / area table, AutoCAD dimensions and blocks
+kept when opening DWG / DXF. Full list: CHANGELOG.md at github.com/LeHoang102/myCAD.
+
+Updating
+  - When a new version is out, MyCAD offers it: File → Update MyCAD. It downloads the new installer, checks it,
+    installs it over this one and opens MyCAD again. Your drawings and settings are kept.
+  - Running a newer MyCAD-Setup-x.y.z.exe by hand also updates this installation in place – no need to uninstall.
+  - The portable MyCAD.exe cannot update itself: download the new one from mycad.work/download.
 
 Start
   1. Unzip this folder anywhere you like (for example Documents\MyCAD or C:\Tools\MyCAD). Keep the files together.

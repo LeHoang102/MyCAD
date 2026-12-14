@@ -23,7 +23,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("__dbg().ents.filter(e=>e.t==='ci').length")==6, 'rectangular array 2 × 3')
     pg.keyboard.press('Escape'); pg.mouse.click(*W(1900,5000)); keep('AR'); pg.click('#pnl [data-a=arr-p]'); pg.mouse.click(*W(1500,3800)); pg.fill('#c-an','4'); pg.fill('#c-aa','360'); pg.click('#pnl [data-a=arrap]'); pg.wait_for_timeout(200)
     ok(pg.evaluate("__dbg().ents.filter(e=>e.t==='ci').length")==9, 'polar array of 4 about a picked centre')
-    pg.click('#fit'); pg.wait_for_timeout(200); run('REVCLOUD'); pg.mouse.click(*W(4000,2000)); pg.mouse.click(*W(7000,4000)); pg.wait_for_timeout(200)
+    pg.click('#fit'); pg.wait_for_timeout(200); run('REVCLOUD'); pg.click('#pnl [data-a=rvm-r]'); pg.mouse.click(*W(4000,2000)); pg.mouse.click(*W(7000,4000)); pg.wait_for_timeout(200)
     c=pg.evaluate("__dbg().ents.at(-1)"); ok(c['t']=='pl' and c['cl'] and len(c['pts'])>50, 'revision cloud')
     d=pg.evaluate("dxfOut(false)"); ok('Drawn with MyCAD' in d and pg.evaluate("parseDXF(dxfOut(false)).every(e=>!(e.s||'').includes('Drawn with'))"), 'DXF footer, not read back')
     ok(errs==[], 'no page errors '+str(errs))

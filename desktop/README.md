@@ -15,6 +15,7 @@ browser cannot do. Licence: AGPL-3.0 (see `../LICENSE`); name and icons are trad
 | Start menu, desktop, Open-with | Offered at first start; File → *Windows file types…* (current user, no admin rights). |
 | Google login | Opens in the user's own browser and returns through `http://127.0.0.1:53682/cb` (add it to your Supabase redirect URLs). |
 | Close protection | Asks before closing with unsaved drawings. |
+| Updating in place | Daily check of the latest GitHub Release. File → *Update MyCAD* downloads `MyCAD-Setup-<new>.exe`, checks its SHA-256 against the release's `SHA256SUMS.txt`, runs it silently (`/S --updated --force-run`) – the NSIS installer replaces the existing installation in its folder and starts MyCAD again; user data in `%APPDATA%\MyCAD` stays. The portable `.exe` opens the download page instead. |
 | Safety | No Node access in the page (context isolation + sandbox); only the small `window.mycadDesktop` API in `preload.js`. Writes only to files the user chose or MyCAD's own files; web links open in the default browser. |
 
 ## Folders
@@ -50,7 +51,7 @@ warning): repository secrets `CSC_LINK` (base64 .pfx) and `CSC_KEY_PASSWORD`.
 ## Not included (yet)
 - Saving as DWG (LibreDWG's writer is experimental; MyCAD saves DXF, which AutoCAD opens).
 - DGN (MicroStation) files.
-- Automatic updates.
+- Silent background updates (MyCAD asks before it updates).
 
 AutoCAD and DWG are registered trademarks of Autodesk, Inc. MyCAD is not affiliated with Autodesk; "DWG" names the
 file format only (see `../TRADEMARKS.md`).

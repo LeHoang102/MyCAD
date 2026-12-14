@@ -27,5 +27,7 @@ contextBridge.exposeInMainWorld('mycadDesktop', Object.freeze({
   autosave: (name, id, data) => ipcRenderer.invoke('autosave', { name, id, data }),
   openAutosaves: () => ipcRenderer.invoke('open-autosaves'),
   openDownload: () => ipcRenderer.invoke('open-download'),
+  updateCheck: () => ipcRenderer.invoke('update-check'),
+  updateInstall: () => ipcRenderer.invoke('update-install'),
   pathFor: file => { try { return webUtils.getPathForFile(file) || ''; } catch (_) { return ''; } }
 }));
