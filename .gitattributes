@@ -1,0 +1,5 @@
+# keep LF line endings everywhere (the Windows build matches text across line ends)
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.webp binary

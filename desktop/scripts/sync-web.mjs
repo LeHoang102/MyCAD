@@ -23,7 +23,7 @@ fs.rmSync(dst, { recursive: true, force: true });
 
 function patch(file, list) {
   const f = path.join(dst, file);
-  let t = fs.readFileSync(f, 'utf8');
+  let t = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); // Windows checkouts have CRLF line ends
   for (const [name, from, to] of list) {
     const n = t.split(from).length - 1;
     if (n !== 1) { console.error(`Patch "${name}" in ${file}: expected 1 match, found ${n}. Update scripts/sync-web.mjs.`); process.exit(2); }
