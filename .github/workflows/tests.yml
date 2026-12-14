@@ -1,0 +1,28 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node tests/dxf-reader-test.mjs
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Browser tests
+        run: |
+          python tests/serve.py & sleep 1
+          for t in library-test commands-test dimensions-test styles-test; do
+            out=$(python tests/$t.py); echo "$out"; echo "$out" | grep -q FAILED && exit 1 || true
+          done

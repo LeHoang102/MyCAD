@@ -1,0 +1,37 @@
+MyCAD for Windows 1.0.0
+=======================
+
+Start
+  1. Unzip this folder anywhere you like (for example Documents\MyCAD or C:\Tools\MyCAD). Keep the files together.
+  2. Open the MyCAD folder and double-click MyCAD.exe.
+  3. First start: Windows may show "Windows protected your PC" because the program is not code-signed yet.
+     Click "More info" → "Run anyway". (This goes away once the program is signed – see notes for the owner.)
+  4. MyCAD asks whether to add it to the Start menu, the desktop and the "Open with" list for DXF / DWG files.
+     Choose Yes. You can change this later in File → Windows file types…
+
+Opening AutoCAD drawings
+  - DWG (AutoCAD R13 to 2018+ format) and DXF files: double-click them (after "Open with → MyCAD → Always"),
+    drag them onto the MyCAD window, or use File → Open file… (Ctrl+O).
+  - DWG files are converted to DXF on this computer by GNU LibreDWG. The converter (about 8 MB) is downloaded the
+    first time you open a DWG and then kept, so later DWGs open offline. Nothing is uploaded.
+  - Up to 5 drawings are open at once, each in its own tab.
+
+Saving
+  - File → Save (Ctrl+S) keeps the drawing inside MyCAD on this computer (and in your account if logged in),
+    exactly like mycad.work.
+  - File → Save to file… (Ctrl+Shift+S) writes a .dxf (opens in AutoCAD, and in MyCAD with all details and photos)
+    or a .mycad file anywhere on your computer. After the first time, Ctrl+Shift+S saves straight to that file.
+  - MyCAD never overwrites a DXF that came from AutoCAD without asking where to save.
+  - Export (image / PDF / DXF) opens the normal Windows Save dialog.
+
+Everything else works like mycad.work: the same tools, library, layers, settings, accounts, cloud saves and
+live sessions (File → Join a live session… to join from a link someone sent you).
+
+Drawings saved in your web browser on mycad.work are stored in that browser. To bring them over: log in and use
+cloud saves, or open each drawing on mycad.work and use Save as DXF, then open the DXF here.
+
+Remove MyCAD: File → Windows file types… → Remove, close MyCAD, then delete the MyCAD folder.
+Your drawings and settings are in %APPDATA%\MyCAD (delete that folder too to remove everything).
+
+MyCAD © 2026 Hoang Le Minh (Myformulas.net) · https://mycad.work
+AutoCAD and DWG are trademarks of Autodesk, Inc. MyCAD is not affiliated with Autodesk.

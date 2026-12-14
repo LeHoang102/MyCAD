@@ -1,0 +1,22 @@
+MyCAD – third-party software used to open DWG files
+=====================================================
+
+When you open a .dwg file, MyCAD starts dwg-worker.js (in this folder). That worker loads GNU LibreDWG, compiled to
+WebAssembly, and turns the DWG into DXF text, which MyCAD then reads with its own code. LibreDWG is not part of
+MyCAD; the two run separately and exchange only the file bytes and the DXF text.
+
+GNU LibreDWG
+  Copyright (C) Free Software Foundation, Inc.
+  Licence: GNU General Public License, version 3 or (at your option) any later version.
+  Licence text: https://www.gnu.org/licenses/gpl-3.0.html
+  Source code: https://www.gnu.org/software/libredwg/  (mirror: https://github.com/LibreDWG/libredwg)
+
+libredwg-web (LibreDWG compiled to WebAssembly)
+  Package: @mlightcad/libredwg-web, version 0.9.10, used unmodified
+  Files:   https://cdn.jsdelivr.net/npm/@mlightcad/libredwg-web@0.9.10/wasm/
+  Source code and build scripts: https://github.com/mlightcad/libredwg-web
+  Licence: GNU General Public License v3.0 ("GPL-3.0" in the package), the same licence as LibreDWG
+
+This software comes with NO WARRANTY, to the extent permitted by law. See the GNU GPL for details.
+
+AutoCAD and DWG are trademarks of Autodesk, Inc. MyCAD and Myformulas.net are not affiliated with Autodesk.

@@ -1,0 +1,53 @@
+# Builds the MyCAD for Windows installer (Setup .exe) and portable .exe on GitHub's Windows machines.
+# Run it from Actions → "MyCAD for Windows" → Run workflow, or push a tag v1.2.3. Files appear under the run's
+# "Artifacts"; for a tag they are also attached to a GitHub Release (the downloads linked from mycad.work/download).
+name: MyCAD for Windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      # Official builds: accounts / cloud / live sessions use the project set in the repository variables
+      # MYCAD_SUPABASE_URL and MYCAD_SUPABASE_KEY (publishable key only). Without them the build has no accounts.
+      - name: Account settings (optional)
+        if: vars.MYCAD_SUPABASE_URL != ''
+        shell: bash
+        run: |
+          printf 'window.MYCAD_CONFIG = {\n  supabaseUrl: "%s",\n  supabaseAnonKey: "%s"\n};\n' "${{ vars.MYCAD_SUPABASE_URL }}" "${{ vars.MYCAD_SUPABASE_KEY }}" > ../web/config.js
+      - run: node scripts/sync-web.mjs ../web
+      - run: node scripts/prefetch-cdn.mjs
+      # Optional code signing (removes the "Windows protected your PC" warning): add repository secrets
+      # CSC_LINK (base64 .pfx) and CSC_KEY_PASSWORD; electron-builder uses them automatically.
+      - run: npx electron-builder --win nsis portable --x64 --publish never
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyCAD-Windows
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.blockmap
+      - name: Attach to the GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist && sha256sum *.exe > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" *.exe SHA256SUMS.txt --title "MyCAD for Windows ${GITHUB_REF_NAME#v}" --notes "See the release notes on https://mycad.work/download/" --draft

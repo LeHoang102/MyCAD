@@ -1,0 +1,92 @@
+{
+  "name": "mycad-desktop",
+  "productName": "MyCAD",
+  "version": "1.0.0",
+  "description": "MyCAD for Windows – light CAD for civil engineers (desktop version of mycad.work)",
+  "author": "Myformulas.net",
+  "homepage": "https://mycad.work",
+  "license": "AGPL-3.0-only",
+  "main": "main.js",
+  "mycad": {
+    "webRelease": "R70",
+    "electron": "45.7.0"
+  },
+  "scripts": {
+    "sync": "node scripts/sync-web.mjs ../web",
+    "prefetch": "node scripts/prefetch-cdn.mjs",
+    "start": "electron .",
+    "dist": "npm run sync && npm run prefetch && electron-builder --win nsis portable --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "net.myformulas.mycad",
+    "productName": "MyCAD",
+    "copyright": "© 2026 Hoang Le Minh (Myformulas.net)",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**",
+      "build/icon.ico",
+      "LICENSE.txt"
+    ],
+    "extraResources": [
+      {
+        "from": "cdn-seed",
+        "to": "cdn-seed",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "fileAssociations": [
+        {
+          "ext": "dxf",
+          "name": "DXF drawing",
+          "description": "DXF drawing",
+          "role": "Editor",
+          "icon": "build/icon.ico"
+        },
+        {
+          "ext": "dwg",
+          "name": "DWG drawing",
+          "description": "AutoCAD DWG drawing",
+          "role": "Viewer",
+          "icon": "build/icon.ico"
+        },
+        {
+          "ext": "mycad",
+          "name": "MyCAD drawing",
+          "description": "MyCAD drawing",
+          "role": "Editor",
+          "icon": "build/icon.ico"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MyCAD",
+      "license": "LICENSE.txt"
+    },
+    "portable": {
+      "artifactName": "MyCAD-${version}-portable.exe"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LeHoang102/myCAD.git"
+  }
+}

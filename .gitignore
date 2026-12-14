@@ -1,0 +1,9 @@
+node_modules/
+desktop/app/
+desktop/dist/
+desktop/cdn-seed/
+desktop/tests/desktop-screenshot.png
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db
