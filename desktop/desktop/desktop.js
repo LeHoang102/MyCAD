@@ -172,7 +172,10 @@
       mi('d-open', 'Open file… <small class="dk">Ctrl+O</small>') +
       mi('d-save', (f && f.own ? 'Save to ' + esc(short(f.path)) : 'Save to file…') + ' <small class="dk">Ctrl+Shift+S</small>') +
       mi('d-saveas', 'Save to file as…');
-    if (RECENT.length) h += '<div class="mh">Recent files</div>' + RECENT.slice(0, 6).map((p, i) => mi('d-r:' + i, esc(short(p)) + '<small class="dk">' + esc(dirOf(p)) + '</small>')).join('');
+    /* one Recent list (owner 15 Dec 2026): files on this computer first, then drawings saved only inside MyCAD (marked) */
+    const inApp = (typeof RECW !== 'undefined' ? RECW : []).slice(0, 4);
+    if (RECENT.length || inApp.length) h += '<div class="mh">Recent</div>' + RECENT.slice(0, 6).map((p, i) => mi('d-r:' + i, esc(short(p)) + '<small class="dk">' + esc(dirOf(p)) + '</small>')).join('') +
+      inApp.map(r => mi('rw:' + esc(r.id), esc(r.name) + '<small class="dk">saved in MyCAD' + (r.f ? ' · ' + esc(r.f) : '') + '</small>')).join('');
     h += '<div class="msep"></div>' + mi('d-autos', 'Autosaved copies…') + mi('d-join', 'Join a live session…') + mi('d-types', 'Windows file types…') + mi('d-about', 'About MyCAD for Windows') + (UPD ? mi('d-upd', '⬆ Update MyCAD to ' + esc(UPD)) : mi('d-chk', 'Check for updates'));
     return h;
   };

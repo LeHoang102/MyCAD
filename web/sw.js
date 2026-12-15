@@ -1,5 +1,5 @@
 // MyCAD offline helper. Change VERSION whenever you upload a new index.html.
-const VERSION = 'mycad-1.0.0-2026-12-15a';   /* MyCAD webapp R6 – same files on www.myformulas.net/mycad/ and mycad.work */
+const VERSION = 'mycad-1.0.0-2026-12-15b';   /* MyCAD webapp R6 – same files on www.myformulas.net/mycad/ and mycad.work */
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './mf-logo.webp'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js',

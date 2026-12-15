@@ -55,6 +55,7 @@ The first public release of MyCAD for Windows, and the same features in the web 
 
 **Web**
 - Drop drawings, photos or PDFs on the window to open them; recent drawings in the File menu.
+- Windows: one *Recent* list in the File menu – files on the computer first, then drawings saved only inside MyCAD (marked).
 
 ## MyCAD for Windows 1.0.0 – initial revision (14 Dec 2026)
 
