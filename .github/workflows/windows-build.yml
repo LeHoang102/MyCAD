@@ -70,6 +70,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="$GITHUB_REF_NAME"; case "$TAG" in v*) ;; *) TAG="v$(node -p "require('./package.json').version")";; esac
+          # publishing a draft creates its tag, which starts this workflow again: don't make a second draft then
+          if gh release view "$TAG" --json tagName >/dev/null 2>&1; then echo "Release $TAG already exists – no new draft"; exit 0; fi
           cd dist && sha256sum *.exe > SHA256SUMS.txt
           gh release create "$TAG" *.exe SHA256SUMS.txt --target "$GITHUB_SHA" --draft --title "MyCAD for Windows ${TAG#v}" \
             --notes "First public version. What's new: https://github.com/LeHoang102/myCAD/blob/main/CHANGELOG.md · Download page: https://mycad.work/download/ · Not code-signed yet: Windows shows 'Windows protected your PC' – More info → Run anyway. Check a file: gh attestation verify <file> -R LeHoang102/myCAD" 
