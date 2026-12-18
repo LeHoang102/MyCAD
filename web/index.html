@@ -1026,7 +1026,7 @@ const lcol=l=>l?(l.c==='ink'?'var(--ink)':l.c==='dim'?'var(--mut)':l.c):'';
 function ui(){renderTabs();$('undo').disabled=!U.length;$('redo').disabled=!R.length;$('lsw').style.background=lcol(layers[curL]);
   $('o-area').hidden=$('o-all').hidden=tool!=='sel';$('o-area').setAttribute('aria-pressed',area)}
 function fit(){if(SP){fitSheet();return}const b=bbAll(ents.filter(vis));if(!b){V.s=.1;V.ox=W/2;V.oy=H/2;req();return}
-  const top=$('top').offsetHeight+20,dk=document.querySelector('.dock').offsetHeight,bot=H-(dk?dk+20:16),ah=Math.max(bot-top,H*.35),bw=Math.max(b[2]-b[0],1),bh=Math.max(b[3]-b[1],1);V.s=clampS(Math.min((W-40)/bw,ah/bh));
+  const top=$('top').offsetHeight+20,dk=document.querySelector('.dock').offsetHeight,bot=H-(dk?dk+56:48),ah=Math.max(bot-top,H*.35),bw=Math.max(b[2]-b[0],1),bh=Math.max(b[3]-b[1],1);V.s=clampS(Math.min((W-40)/bw,ah/bh));
   V.ox=W/2-(b[0]+b[2])/2*V.s;V.oy=(top+Math.max(bot,top+ah))/2+(b[1]+b[3])/2*V.s;req()}
 
 /* ---------- tools, selection dock, commands ---------- */
@@ -2767,7 +2767,8 @@ function buildCmds(){for(const k of Object.keys(CMDS))delete CMDS[k];Object.assi
   HK={...HKDEF,...(UPRO.hk||{})};HKR={};for(const[a,c]of Object.entries(HK))if(c)HKR[c]=a;
   if(window.__scR)window.__scR(scRows())}
 function scRows(){const first=t=>{const g=cmdGroups().find(x=>x.t===t);return g?g.cur[0]:''};const R=[['ln'],['pl'],['rc'],['ci'],['tx'],['ld'],['%li'],['%al'],['dc'],['an'],['rd'],['tr'],['ex'],['@copy'],['@move'],['@erase'],['@offset'],['@explode'],['@rotate'],['@scale'],['@mirror'],['@join'],['!stretch'],['!break'],['!lengthen'],['!hatch'],['!fillet'],['!chamfer'],['!array'],['!rev'],['!qs'],['!find'],['!lib'],['!layer'],['!fit']].map(([t])=>[first(t),DESC[t]]).filter(r=>r[0]);
-  return R.concat([['Esc','Cancel'],['Enter / Space','Finish · repeat'],[HK.undo+' / '+HK.redo,'Undo / redo'],[HK.save,'Save'],[HK.help,'All commands and shortcuts']])}
+  const SH={'Linear dimension':'Linear dim','Aligned dimension':'Aligned dim','Continue dimension':'Continue dim','Angle dimension':'Angle dim','Radius dimension':'Radius dim','Find and replace':'Find / replace','Insert from the library':'Library','Zoom to the drawing':'Zoom to fit','Revision cloud':'Rev. cloud'};
+  return R.map(r=>[r[0],SH[r[1]]||r[1]]).concat([['Esc','Cancel'],['Enter','Finish, repeat'],[HK.undo,'Undo'],[HK.save,'Save'],[HK.help,'All commands']])}
 function profApply(){if(UPRO.osn&&typeof UPRO.osn==='object')for(const k of Object.keys(OSN))if(k in UPRO.osn)OSN[k]=!!UPRO.osn[k];if(UPRO.pol&&typeof UPRO.pol==='object'){POL.on=!!UPRO.pol.on;if(UPRO.pol.inc>0)POL.inc=+UPRO.pol.inc}
   buildCmds();const pb=$('o-polar');if(pb)pb.setAttribute('aria-pressed',POL.on)}
 function profLoad(){try{const j=JSON.parse(localStorage.getItem('mycad-profile')||'null');if(j&&typeof j==='object')Object.assign(UPRO,j)}catch(_){}if(!UPRO.al||typeof UPRO.al!=='object')UPRO.al={};if(!UPRO.hk||typeof UPRO.hk!=='object')UPRO.hk={};
